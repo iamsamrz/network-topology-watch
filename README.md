@@ -25,3 +25,11 @@ The server binds to loopback. Checks measure TCP connection success and connecti
 ```sh
 python3 -m unittest -v
 ```
+
+To run the same 95% line coverage gate as GitHub Actions:
+
+```sh
+python3 -m pip install coverage==7.10.7
+python3 -m coverage run --source=monitor -m unittest -v
+python3 -m coverage report --fail-under=95
+```
