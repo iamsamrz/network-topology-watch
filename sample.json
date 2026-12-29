@@ -1,0 +1,5 @@
+[
+  {"id":"core","name":"Core gateway","host":"core.example","port":443},
+  {"id":"site-a","name":"Site A uplink","parent":"core","host":"site-a.example","port":443},
+  {"id":"site-b","name":"Site B uplink","parent":"core","host":"site-b.example","port":443}
+]

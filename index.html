@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Topology Watch</title>
+<style>
+:root{color-scheme:dark;background:#09121c;color:#e7eef6;font:16px/1.5 system-ui}
+*{box-sizing:border-box}body{margin:0}main{max-width:1060px;margin:auto;padding:clamp(18px,5vw,60px)}
+header{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(1.9rem,5vw,3rem);letter-spacing:-.04em}
+#mode{color:#a2b7ca;margin:8px 0 24px}
+button{font:inherit;font-weight:700;border:0;border-radius:8px;background:#a8f0d5;color:#102c28;padding:10px 16px;cursor:pointer}
+section{background:#111f2c;border:1px solid #2d4053;border-radius:14px;padding:20px;margin-top:16px}
+h2{font-size:1.1rem;margin-bottom:12px}#summary{font-variant-numeric:tabular-nums;color:#b9e5dc}
+ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-bottom:1px solid #2d4053}li:last-child{border-bottom:0}
+#devices li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:center}
+strong,span{overflow-wrap:anywhere}.edge{color:#a2b7ca}.up{color:#9df1cd}.down{color:#ffa99c}
+#notice{color:#ffa99c;margin-block:8px}
+@media(max-width:520px){#devices li{grid-template-columns:1fr auto}.edge{grid-row:2}}
+</style>
+<main>
+<header><div><h1>Network Topology Watch</h1><p id="mode">Connecting to monitor…</p></div>
+<button id="outage" hidden>Simulate Site B outage</button></header>
+<p id="notice" role="status"></p>
+<section><h2>Network topology</h2><p id="summary"></p><ul id="devices"></ul></section>
+<section><h2>Incident feed</h2><ul id="events" aria-live="polite"></ul></section>
+</main>
+<script>
+const find = id => document.getElementById(id);
+const button = find('outage');
+function item(tag, text, css) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (css) element.className = css;
+  return element;
+}
+function render(data) {
+  find('mode').textContent = data.demo
+    ? 'Fictional two-site demo · live updates'
+    : 'Configured TCP endpoints · live updates';
+  button.hidden = !data.demo;
+  button.textContent = data.outage ? 'Restore Site B' : 'Simulate Site B outage';
+  const down = data.devices.filter(device => device.latency === null).length;
+  find('summary').textContent = data.devices.length
+    ? `${data.devices.length - down} reachable · ${down} unreachable`
+    : 'Waiting for the first check…';
+  const names = new Map(data.devices.map(device => [device.id, device.name]));
+  find('devices').replaceChildren(...data.devices.map(device => {
+    const row = item('li', '');
+    row.append(item('strong', device.name),
+      item('span', device.parent ? `↑ ${names.get(device.parent) ?? device.parent}` : 'Root', 'edge'),
+      item('span', device.latency === null ? device.status : `${device.status} · ${device.latency} ms`, device.latency === null ? 'down' : 'up'));
+    return row;
+  }));
+  const events = data.events.length
+    ? data.events.map(event => item('li', `${event.time} · ${event.device} · ${event.status}`))
+    : [item('li', 'No incidents recorded.')];
+  find('events').replaceChildren(...events);
+}
+async function refresh() {
+  const response = await fetch('/api/status');
+  if (!response.ok) throw Error('Status unavailable.');
+  render(await response.json());
+  find('notice').textContent = '';
+}
+async function poll() {
+  try { await refresh(); }
+  catch { find('notice').textContent = 'Monitor unavailable. Showing the last update.'; }
+  setTimeout(poll, 2000);
+}
+button.addEventListener('click', async () => {
+  button.disabled = true;
+  try {
+    const response = await fetch('/api/demo/toggle', {method:'POST',headers:{'X-Topology-Demo':'1'}});
+    if (!response.ok) throw Error('Replay unavailable.');
+    await refresh();
+  } catch { find('notice').textContent = 'Could not update the demo.'; }
+  finally { button.disabled = false; }
+});
+poll();
+</script>
+</html>
