@@ -33,3 +33,7 @@ python3 -m pip install coverage==7.10.7
 python3 -m coverage run --source=monitor -m unittest -v
 python3 -m coverage report --fail-under=95
 ```
+
+## Contributing
+
+See the [contributor guide](CONTRIBUTING.md) for local tests, coverage, and the checks required to merge into `main`.
