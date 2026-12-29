@@ -10,7 +10,7 @@ Requires Python 3.9 or later. No third-party dependencies.
 python3 monitor.py
 ```
 
-Open http://127.0.0.1:8767. Simulate a Site B outage and restore it to see both transitions in the feed. The fictional demo makes no network probes.
+Open http://127.0.0.1:8767. Click **Simulate Site B outage**, then **Restore Site B**, to see both transitions in the incident feed. The fictional demo makes no network probes.
 
 To monitor your own endpoints, copy `sample.json` and replace its example entries with endpoints you administer. Use unique IDs. Each optional `parent` refers to an ID in the same file.
 
